@@ -3,29 +3,47 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// Add services
 builder.Services.AddControllers();
+
 builder.Services.AddDbContext<BowlingContext>(options =>
     options.UseSqlite(
-        builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=bowling.db"
+        builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? "Data Source=bowling.db"
     )
 );
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// ? Allow ANY localhost port (5173, 5174, etc.)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Vite", policy =>
+    {
+        policy
+            .SetIsOriginAllowed(origin =>
+                origin.StartsWith("http://localhost:")
+                || origin.StartsWith("https://localhost:")
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Optional: comment out if HTTPS causes issues
+// app.UseHttpsRedirection();
+
+// ? Must be BEFORE Authorization
+app.UseCors("Vite");
 
 app.UseAuthorization();
 

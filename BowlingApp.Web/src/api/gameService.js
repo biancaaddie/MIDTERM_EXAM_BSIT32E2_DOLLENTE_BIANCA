@@ -1,44 +1,35 @@
-// =============================================================================================
-// STUDENT TODO: Implement API Calls
-// =============================================================================================
-// The frontend is currently using Mock data. Your task is to implement the actual API calls
-// to your .NET Backend.
-//
-// 1. Ensure your .NET Backend is running (e.g., http://localhost:5000).
-// 2. Use fetch() or axios to make HTTP requests.
-// 3. Update the matching 'VITE_APP_MODE' in your .env file to 'LIVE' to test this.
+const API_BASE = import.meta.env.VITE_API_BASE; // e.g. http://localhost:5035
 
-const API_BASE_URL = "http://localhost:5000/api/game"; // Update port if necessary
+async function request(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options,
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) return null;
+  return await res.json();
+}
 
 export const createGame = async (playerNames) => {
-    // TODO: Call POST /api/game with playerNames
-    // Example:
-    // const response = await fetch(API_BASE_URL, {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify(playerNames)
-    // });
-    // return await response.json();
-    throw new Error("createGame API not implemented yet!");
+  return await request("/api/game", {
+    method: "POST",
+    body: JSON.stringify(playerNames),
+  });
 };
 
 export const getGame = async (gameId) => {
-    // TODO: Call GET /api/game/{gameId}
-    // Example:
-    // const response = await fetch(`${API_BASE_URL}/${gameId}`);
-    // return await response.json();
-    throw new Error("getGame API not implemented yet!");
+  return await request(`/api/game/${gameId}`, { method: "GET" });
 };
 
 export const rollBall = async (gameId, playerId, pins) => {
-    // TODO: Call POST /api/game/{gameId}/roll
-    // Body: { playerId, pins }
-    // Example:
-    // const response = await fetch(`${API_BASE_URL}/${gameId}/roll`, {
-    //     method: 'POST',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({ playerId, pins })
-    // });
-    // return await response.json();
-    throw new Error("rollBall API not implemented yet!");
+  return await request(`/api/game/${gameId}/roll`, {
+    method: "POST",
+    body: JSON.stringify({ playerId, pins }),
+  });
 };
