@@ -128,9 +128,9 @@ namespace BowlingApp.API.Controllers
             }
         }
 
-        // ===============================
+        // ================================
         // RESPONSE FORMAT
-        // ===============================
+        // ================================
         private static object ToGameResponse(Game game)
         {
             var turn = BowlingLogic.GetCurrentTurn(game.Players.ToList());

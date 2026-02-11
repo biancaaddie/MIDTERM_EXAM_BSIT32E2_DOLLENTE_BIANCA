@@ -152,9 +152,9 @@ namespace BowlingApp.API.Logic
             return null; // game complete
         }
 
-        // ===============================
+        // ================================
         // SCORING
-        // ===============================
+        // ================================
 
         public static void RecalculateScores(List<Frame> frames)
         {
