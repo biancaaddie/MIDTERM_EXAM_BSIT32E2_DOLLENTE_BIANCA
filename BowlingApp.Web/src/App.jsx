@@ -53,12 +53,23 @@ function App() {
     }
   };
 
+  // ✅ LIVE helpers: find the current player + current frame from backend response
+  const getLivePlayerAndFrame = (g) => {
+    if (!g?.players?.length || g.currentPlayerId == null || g.currentFrameNumber == null) return null;
+
+    const p = g.players.find(x => x.id === g.currentPlayerId);
+    if (!p) return null;
+
+    const f = (p.frames || []).find(fr => fr.frameNumber === g.currentFrameNumber) || null;
+    return { player: p, frame: f };
+  };
+
   const handleRoll = async (pins) => {
     if (!game) return;
 
     try {
       if (isLive) {
-        // ✅ LIVE MODE: ALWAYS use backend currentPlayerId (ignore selectedFrame/currentPlayerIndex)
+        // ✅ LIVE MODE: ALWAYS use backend currentPlayerId
         const livePlayerId = game.currentPlayerId;
         const livePlayer = game.players.find(p => p.id === livePlayerId);
 
@@ -137,15 +148,35 @@ function App() {
   const activePlayer = game?.players?.[currentPlayerIndex];
 
   const onFrameClick = (playerIndex, frameNumber) => {
-    // ✅ LIVE MODE: only allow opening modal for ACTIVE player (which is synced from backend)
+    // ✅ LIVE MODE: only active player's row is clickable (ScoreBoard enforces)
     setSelectedFrame({ playerIndex, frameNumber });
     setIsRollModalOpen(true);
   };
 
-  // Max pins for modal: in LIVE mode just allow 0..10 (backend validates)
+  // ✅ LIVE MODE: compute max pins based on current frame state (not always 10)
   const getMaxPinsForModal = () => {
-    if (isLive) return 10;
+    if (!game) return 10;
 
+    if (isLive) {
+      const info = getLivePlayerAndFrame(game);
+      const f = info?.frame;
+      if (!f) return 10;
+
+      // roll1 not set yet
+      if (f.roll1 == null) return 10;
+
+      // frames 1-9
+      if (f.frameNumber < 10) {
+        if (f.roll1 === 10) return 10;      // strike (backend will advance)
+        if (f.roll2 == null) return 10 - f.roll1; // roll2 max remaining pins
+        return 10;
+      }
+
+      // 10th frame (backend validates; allow 0..10)
+      return 10;
+    }
+
+    // MOCK mode (unchanged)
     if (!selectedFrame || !game) return 10;
     const player = game.players[selectedFrame.playerIndex];
     const currentFrame = player.frames[player.frames.length - 1];
@@ -156,9 +187,23 @@ function App() {
     return 10;
   };
 
+  // ✅ LIVE MODE: compute roll number based on frame state (not always 1)
   const getRollNumberForModal = () => {
-    if (isLive) return 1;
+    if (!game) return 1;
 
+    if (isLive) {
+      const info = getLivePlayerAndFrame(game);
+      const f = info?.frame;
+      if (!f) return 1;
+
+      if (f.roll1 == null) return 1;
+      if (f.roll2 == null) return 2;
+
+      // only possible in 10th frame
+      return 3;
+    }
+
+    // MOCK mode (unchanged)
     if (!selectedFrame || !game) return 1;
     const player = game.players[selectedFrame.playerIndex];
     const currentFrame = player.frames[player.frames.length - 1];
@@ -224,11 +269,17 @@ function App() {
           />
         )}
 
-        <GameOverModal
-          isOpen={isGameOver}
-          players={game?.players || []}
-          onRestart={() => setGame(null)}
-        />
+       <GameOverModal
+  isOpen={isGameOver}
+  players={game?.players || []}
+  onRestart={() => {
+    setGame(null);
+    setIsGameOver(false);
+    setSelectedFrame(null);
+    setIsRollModalOpen(false);
+    setCurrentPlayerIndex(0);
+  }}
+/>
       </div>
     </div>
   )
